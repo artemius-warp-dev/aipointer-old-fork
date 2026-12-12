@@ -347,6 +347,29 @@ export function App() {
     void submit(prompt, options);
   };
 
+  // Auto-answer: trigger held with Shift (Right Ctrl + Shift). Remember the
+  // request when AI mode starts, then submit with the /solve template once
+  // the box is anchored on this display. Other displays' overlays ignore it.
+  const [autoAnswerFor, setAutoAnswerFor] = useState<number | null>(null);
+  useEffect(() => {
+    const offStart = ipc.onAIModeStart((p) => {
+      setAutoAnswerFor(p.autoAnswer ? p.displayId : null);
+    });
+    const offEnd = ipc.onAIModeEnd(() => setAutoAnswerFor(null));
+    return () => {
+      offStart();
+      offEnd();
+    };
+  }, []);
+  useEffect(() => {
+    if (autoAnswerFor === null || autoAnswerFor !== displayId) return;
+    if (!aiActiveHere || anchor === null) return;
+    setAutoAnswerFor(null);
+    handleSubmit('Solve the question shown in the screenshot.', { templateId: 'solve' });
+    // handleSubmit is recreated every render; the guard above makes this fire once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoAnswerFor, displayId, aiActiveHere, anchor]);
+
   const handleCommand = (id: CommandId, _args: string) => {
     void _args;
     switch (id) {

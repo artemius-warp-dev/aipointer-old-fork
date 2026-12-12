@@ -46,6 +46,18 @@ function findAsset(name: string): string | null {
 
 export async function getTrayIcon(): Promise<NativeImage> {
   if (cachedTrayImage) return cachedTrayImage;
+  // Linux: the black macOS template glyph is invisible on dark panels
+  // (Ubuntu's top bar), so use the colored app icon scaled down instead.
+  if (process.platform === 'linux') {
+    const appIcon = findAsset('icon.png');
+    if (appIcon) {
+      const img = nativeImage.createFromPath(appIcon);
+      if (!img.isEmpty()) {
+        cachedTrayImage = img.resize({ width: 22, height: 22, quality: 'best' });
+        return cachedTrayImage;
+      }
+    }
+  }
   const path22 = findAsset('tray-icon-Template.png');
   const path44 = findAsset('tray-icon-Template@2x.png');
   if (!path22) {

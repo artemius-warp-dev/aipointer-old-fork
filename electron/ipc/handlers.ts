@@ -546,8 +546,8 @@ export function registerIpcHandlers(): void {
   );
 }
 
-export function broadcastAIModeStart(): void {
-  const payload = buildPayload();
+export function broadcastAIModeStart(opts: { autoAnswer?: boolean } = {}): void {
+  const payload: CursorPosition = { ...buildPayload(), autoAnswer: !!opts.autoAnswer };
   // Re-assert top-level z-order on every trigger. The overlay is constructed
   // with `alwaysOnTop: 'screen-saver'`, but macOS can demote it back to a
   // regular level after a number of innocuous events (Cmd+Tab to another

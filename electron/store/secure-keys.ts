@@ -96,11 +96,13 @@ export function encryptProviders(
 export function decryptProviders(
   enc: SecureProviderMap | null | undefined,
 ): Record<ProviderId, ProviderSettings> {
-  const ids: ProviderId[] = ['openrouter', 'anthropic', 'openai', 'gemini'];
+  const ids: ProviderId[] = ['claudecode', 'openrouter', 'anthropic', 'openai', 'gemini'];
   const out = {} as Record<ProviderId, ProviderSettings>;
   for (const id of ids) {
     const e = enc?.[id];
-    out[id] = { apiKey: decryptKey(e), enabled: !!e?.enabled };
+    const apiKey = decryptKey(e);
+    // Claude Code stores a CLI path, not a secret; default it to "claude".
+    out[id] = { apiKey: id === 'claudecode' && !apiKey ? 'claude' : apiKey, enabled: !!e?.enabled };
   }
   return out;
 }

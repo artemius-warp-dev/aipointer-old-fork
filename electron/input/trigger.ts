@@ -51,7 +51,9 @@ type State = 'idle' | 'pending' | 'active';
 type PendingKind = 'key' | 'mouse';
 
 type Listeners = {
-  onStart: () => void;
+  // autoAnswer: the trigger was held together with Shift, so the renderer
+  // should answer immediately instead of waiting for a typed question.
+  onStart: (opts: { autoAnswer: boolean }) => void;
   onEnd: () => void;
   // Fired when the trigger key is pressed AGAIN while the box is already
   // open. We use that as a "modifier" to switch the overlay into selection-
@@ -68,6 +70,13 @@ let pendingKind: PendingKind | null = null;
 let listeners: Listeners | null = null;
 let attached = false;
 let selectionArmed = false;
+// Either Shift key currently held (tracked from raw key events, so the order
+// of pressing Shift and the trigger key does not matter).
+let shiftHeld = false;
+
+function isShift(keycode: number): boolean {
+  return keycode === UiohookKey.Shift || keycode === UiohookKey.ShiftRight;
+}
 
 function clearPending(): void {
   if (pendingTimer) {
@@ -78,10 +87,10 @@ function clearPending(): void {
   if (state === 'pending') state = 'idle';
 }
 
-function fireStart(): void {
+function fireStart(autoAnswer = false): void {
   if (state === 'active') return;
   state = 'active';
-  listeners?.onStart();
+  listeners?.onStart({ autoAnswer });
 }
 
 function fireEnd(): void {
@@ -95,6 +104,11 @@ function fireEnd(): void {
 }
 
 function onKeydown(e: UiohookKeyboardEvent): void {
+  // Track Shift unless Shift itself is the configured trigger key.
+  if (isShift(e.keycode) && e.keycode !== currentTriggerKeycode()) {
+    shiftHeld = true;
+    return;
+  }
   if (e.keycode === UiohookKey.Escape) {
     if (state === 'active') fireEnd();
     else clearPending();
@@ -117,11 +131,15 @@ function onKeydown(e: UiohookKeyboardEvent): void {
   pendingTimer = setTimeout(() => {
     pendingTimer = null;
     pendingKind = null;
-    fireStart();
+    fireStart(shiftHeld);
   }, HOLD_KEY_MS);
 }
 
 function onKeyup(e: UiohookKeyboardEvent): void {
+  if (isShift(e.keycode) && e.keycode !== currentTriggerKeycode()) {
+    shiftHeld = false;
+    return;
+  }
   if (e.keycode !== currentTriggerKeycode()) return;
   if (selectionArmed) {
     selectionArmed = false;

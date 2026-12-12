@@ -34,12 +34,11 @@ files:
   - dist/**/*
   - dist-electron/**/*
   - package.json
-  - "!node_modules/**/*"
-  - "node_modules/uiohook-napi/**/*"
-  - "node_modules/node-gyp-build/**/*"
-  - "node_modules/sharp/**/*"
-  - "node_modules/@img/**/*"
-  - "node_modules/electron-store/**/*"
+  # Local fix: tray / app icons are looked up under assets/ at runtime.
+  - assets/**/*
+  # Local fix: the old whitelist dropped electron-store's transitive deps
+  # (conf, ...), crashing on start. electron-builder already packs only
+  # production dependencies with their full dependency tree.
   - "!**/*.map"
   - "!**/*.bak"
   - "!**/*-backup"

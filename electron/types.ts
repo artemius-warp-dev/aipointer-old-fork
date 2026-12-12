@@ -16,6 +16,9 @@ export type CursorPosition = {
   x: number;
   y: number;
   displayId: number;
+  // Set only on the ai-mode:start event when the trigger was held with
+  // Shift: the renderer submits this right away (auto-answer).
+  autoAnswer?: boolean;
 };
 
 export type LLMChunk = {
@@ -50,7 +53,7 @@ export type ToolApprovalRequest = {
   args: Record<string, unknown>;
 };
 
-export type ProviderId = 'openrouter' | 'anthropic' | 'openai' | 'gemini';
+export type ProviderId = 'claudecode' | 'openrouter' | 'anthropic' | 'openai' | 'gemini';
 
 export type UserProfile = {
   name: string;

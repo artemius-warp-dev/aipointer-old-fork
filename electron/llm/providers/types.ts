@@ -1,7 +1,7 @@
 import type { Message } from '../prompt';
 import type { ToolDeclaration } from '../tools';
 
-export type ProviderId = 'openrouter' | 'anthropic' | 'openai' | 'gemini';
+export type ProviderId = 'claudecode' | 'openrouter' | 'anthropic' | 'openai' | 'gemini';
 
 export type ModelCapability = 'vision' | 'tools' | 'web';
 

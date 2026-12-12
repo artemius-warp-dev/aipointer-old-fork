@@ -57,6 +57,17 @@ type ProviderMeta = {
 
 const PROVIDERS: ProviderMeta[] = [
   {
+    // Uses the logged-in local `claude` CLI, billed to the Claude
+    // subscription. The key field holds the CLI path, not an API key.
+    id: 'claudecode',
+    name: 'Claude Code (subscription)',
+    defaultModel: 'haiku',
+    capableModel: 'sonnet',
+    caps: { vision: true, tools: false, web: false },
+    keyPlaceholder: 'claude  (or full path, e.g. ~/.local/bin/claude)',
+    getKey: 'docs.anthropic.com/en/docs/claude-code/setup',
+  },
+  {
     id: 'openrouter',
     name: 'OpenRouter',
     defaultModel: 'google/gemini-3-flash-preview',
@@ -114,12 +125,14 @@ const CAPABILITIES = [
 
 export function SettingsModal({ initial, onClose, onSaved }: Props) {
   const [providers, setProviders] = useState<Record<ProviderId, ProviderSettings>>({
+    claudecode: { apiKey: 'claude', enabled: false },
     openrouter: { apiKey: '', enabled: true },
     anthropic: { apiKey: '', enabled: false },
     openai: { apiKey: '', enabled: false },
     gemini: { apiKey: '', enabled: false },
   });
   const [showKeys, setShowKeys] = useState<Record<ProviderId, boolean>>({
+    claudecode: false,
     openrouter: false,
     anthropic: false,
     openai: false,
@@ -136,12 +149,14 @@ export function SettingsModal({ initial, onClose, onSaved }: Props) {
     | { status: 'ok'; label?: string }
     | { status: 'err'; error: string };
   const [testState, setTestState] = useState<Record<ProviderId, TestState>>({
+    claudecode: { status: 'idle' },
     openrouter: { status: 'idle' },
     anthropic: { status: 'idle' },
     openai: { status: 'idle' },
     gemini: { status: 'idle' },
   });
   const [testedKey, setTestedKey] = useState<Record<ProviderId, string>>({
+    claudecode: '',
     openrouter: '',
     anthropic: '',
     openai: '',
@@ -178,6 +193,7 @@ export function SettingsModal({ initial, onClose, onSaved }: Props) {
   useEffect(() => {
     const baseProviders =
       initial?.providers ?? {
+        claudecode: { apiKey: 'claude', enabled: false },
         openrouter: { apiKey: '', enabled: true },
         anthropic: { apiKey: '', enabled: false },
         openai: { apiKey: '', enabled: false },

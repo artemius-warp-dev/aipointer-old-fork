@@ -1,4 +1,6 @@
 import { net } from 'electron';
+import { execFile } from 'node:child_process';
+import { resolveClaudeBinary } from './claude-code';
 import type { ProviderId } from '../../types';
 
 // Minimal "is this key valid" probe for each provider plus, when meaningful,
@@ -146,6 +148,30 @@ async function testGemini(apiKey: string): Promise<ProviderTestResult> {
   }
 }
 
+// Claude Code: the "key" is the CLI path. Check it runs and is logged in,
+// and say whether it bills the subscription or an API key.
+function testClaudeCode(binSetting: string): Promise<ProviderTestResult> {
+  const bin = resolveClaudeBinary(binSetting);
+  if (!bin) return Promise.resolve({ ok: false, error: `"${binSetting}" not found` });
+  return new Promise((resolve) => {
+    execFile(bin, ['auth', 'status'], { timeout: 15_000 }, (err, stdout) => {
+      let status: { loggedIn?: boolean; authMethod?: string } = {};
+      try {
+        status = JSON.parse(stdout);
+      } catch {
+        /* fall through */
+      }
+      if (!status.loggedIn) {
+        resolve({ ok: false, error: err ? err.message.slice(0, 120) : 'not logged in: run `claude` in a terminal' });
+      } else if (status.authMethod === 'claude.ai') {
+        resolve({ ok: true, label: 'subscription' });
+      } else {
+        resolve({ ok: true, label: `logged in via ${status.authMethod ?? 'unknown'} (not subscription)` });
+      }
+    });
+  });
+}
+
 export async function testProviderKey(
   provider: ProviderId,
   apiKey: string,
@@ -153,6 +179,8 @@ export async function testProviderKey(
   const trimmed = apiKey.trim();
   if (!trimmed) return { ok: false, error: 'Empty API key' };
   switch (provider) {
+    case 'claudecode':
+      return testClaudeCode(trimmed);
     case 'openrouter':
       return testOpenRouter(trimmed);
     case 'anthropic':

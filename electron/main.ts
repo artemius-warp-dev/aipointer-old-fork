@@ -99,13 +99,13 @@ function tryStartHook(): boolean {
   if (!perms.accessibility) return false;
   if (!startGlobalHook()) return false;
   startTriggerDetection({
-    onStart: () => {
+    onStart: ({ autoAnswer }) => {
       // Capture screenshot BEFORE renderer paints prompt input, so the prompt UI
       // doesn't end up in its own screenshot. Halo + prompt arrive a beat later.
       const cursor = screen.getCursorScreenPoint();
       const clipSnap = snapshotClipboard();
       void capturePendingScreenshot(cursor).finally(() => {
-        broadcastAIModeStart();
+        broadcastAIModeStart({ autoAnswer });
         broadcastClipboardContext(clipSnap);
       });
       // Begin polling the clipboard so a Cmd+C while the box is open updates

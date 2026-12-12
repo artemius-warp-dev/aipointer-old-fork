@@ -1,13 +1,16 @@
+import { claudeCodeProvider } from './claude-code';
 import { openRouterProvider } from './openrouter';
 import { anthropicProvider } from './anthropic';
 import { openaiProvider } from './openai';
 import { geminiProvider } from './gemini';
 import type { ProviderClient, ProviderId } from './types';
 
-// Fixed priority order. Mario's rule: OpenRouter 100% first, then the rest.
-export const PROVIDER_ORDER: ProviderId[] = ['openrouter', 'anthropic', 'openai', 'gemini'];
+// Fixed priority order. Claude Code (subscription) first when enabled, since
+// it costs nothing extra; then OpenRouter and the keyed APIs as fallback.
+export const PROVIDER_ORDER: ProviderId[] = ['claudecode', 'openrouter', 'anthropic', 'openai', 'gemini'];
 
 const REGISTRY: Record<ProviderId, ProviderClient> = {
+  claudecode: claudeCodeProvider,
   openrouter: openRouterProvider,
   anthropic: anthropicProvider,
   openai: openaiProvider,

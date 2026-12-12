@@ -91,6 +91,7 @@ const defaultTriggerHotkey = (): 'MetaRight' | 'CtrlRight' =>
   process.platform === 'darwin' ? 'MetaRight' : 'CtrlRight';
 
 const DEFAULT_PROVIDERS: Record<ProviderId, ProviderSettings> = {
+  claudecode: { apiKey: '', enabled: false },
   openrouter: { apiKey: '', enabled: true },
   anthropic: { apiKey: '', enabled: false },
   openai: { apiKey: '', enabled: false },

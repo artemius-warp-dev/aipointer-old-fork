@@ -76,7 +76,7 @@ export function streamCompletion(
     const chain = resolveProviderChain();
     if (chain.length === 0) {
       handlers.onError(
-        'No provider configured. Type /settings to add an OpenRouter, Anthropic, OpenAI, or Google Gemini key.',
+        'No provider configured. Type /settings to enable Claude Code (subscription) or add an OpenRouter, Anthropic, OpenAI, or Google Gemini key.',
       );
       return;
     }
@@ -89,7 +89,9 @@ export function streamCompletion(
       systemPromptOverride = tpl.systemPrompt;
       if (options.web === undefined) effectiveWeb = tpl.preferWeb;
       // Templates that produce long-form output deserve the capable tier.
-      if (tpl.id === 'summary' || tpl.id === 'explain' || tpl.id === 'code') tier = 'capable';
+      // Local change: /solve too (and so Shift+trigger auto-answer), since
+      // reasoning puzzles need a stronger model than the fast tier.
+      if (tpl.id === 'summary' || tpl.id === 'explain' || tpl.id === 'code' || tpl.id === 'solve') tier = 'capable';
     }
 
     const baseRequirements: RequestRequirements = {
