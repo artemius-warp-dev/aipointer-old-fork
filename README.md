@@ -1,6 +1,17 @@
 ⚠️ Esta é uma cópia antiga e não é mantida.
 Projeto oficial: https://aipointer.app
 
+> ## What's different in this fork
+>
+> - **Claude Code (subscription) provider.** Uses your logged-in local [`claude`](https://docs.anthropic.com/en/docs/claude-code/setup) CLI in headless mode, so answers count against your Claude subscription instead of needing an API key. Enable it in Settings: the field holds the path to `claude` (default `claude`), and **Test** checks that it is logged in with a subscription. The CLI runs with no tools, MCP servers, settings, CLAUDE.md or saved sessions; the screenshot goes over stdin and is never written to disk. Haiku answers quick questions, Sonnet the longer templates.
+> - **Auto-answer.** Hold **Shift + Right Ctrl** (Shift + your trigger key) to send the screenshot with `/solve` right away: the answer streams into the box with no typing. Plain Right Ctrl still opens the box and waits for a question.
+> - **`/solve` uses the capable tier** (Sonnet on Anthropic and Claude Code) for better reasoning.
+> - **Linux fixes.** The AppImage no longer crashes on start (`Cannot find module 'conf'`), and the tray icon is packaged and visible on dark panels.
+>
+> **Linux note:** the global hotkey, cursor screenshot and overlay placement rely on X11. On GNOME, log in with **"Ubuntu on Xorg"** (gear icon on the login screen); under Wayland they mostly do not work.
+>
+> Build: `npm ci && npm run dist:linux` → `release/AIPointer-1.0.0-x86_64.AppImage`.
+
 <div align="center">
 
 <br>
