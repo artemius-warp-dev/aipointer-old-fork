@@ -1,5 +1,5 @@
-import { spawn } from 'node:child_process';
-import { accessSync, constants } from 'node:fs';
+import { execFile, spawn } from 'node:child_process';
+import { accessSync, constants, existsSync, readdirSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import type { ContentBlock, Message } from '../prompt';
@@ -53,6 +53,67 @@ export function resolveClaudeBinary(setting: string): string | null {
     if (isExecutable(candidate)) return candidate;
   }
   return null;
+}
+
+export type ClaudeAuthStatus = {
+  loggedIn?: boolean;
+  authMethod?: string;
+  configDirectory?: string;
+};
+
+function authStatus(bin: string, env: NodeJS.ProcessEnv): Promise<{ status: ClaudeAuthStatus; err: Error | null }> {
+  return new Promise((resolve) => {
+    execFile(bin, ['auth', 'status'], { timeout: 15_000, env }, (err, stdout) => {
+      let status: ClaudeAuthStatus = {};
+      try {
+        status = JSON.parse(stdout);
+      } catch {
+        /* leave empty */
+      }
+      resolve({ status, err });
+    });
+  });
+}
+
+// A terminal may set CLAUDE_CONFIG_DIR (e.g. ~/.claude-home) while an app
+// launched from the desktop does not, so the CLI would read ~/.claude and
+// report "not logged in". When the variable is unset, try ~/.claude first,
+// then any other ~/.claude* directory that holds credentials, and keep the
+// first one that is logged in.
+let cachedEnv: { bin: string; env: NodeJS.ProcessEnv } | null = null;
+
+export async function resolveClaudeEnv(
+  bin: string,
+): Promise<{ env: NodeJS.ProcessEnv; status: ClaudeAuthStatus; err: Error | null }> {
+  if (cachedEnv && cachedEnv.bin === bin) {
+    const r = await authStatus(bin, cachedEnv.env);
+    if (r.status.loggedIn) return { env: cachedEnv.env, ...r };
+    cachedEnv = null;
+  }
+  const first = await authStatus(bin, process.env);
+  if (first.status.loggedIn || process.env.CLAUDE_CONFIG_DIR) {
+    if (first.status.loggedIn) cachedEnv = { bin, env: process.env };
+    return { env: process.env, ...first };
+  }
+  const home = homedir();
+  let dirs: string[] = [];
+  try {
+    dirs = readdirSync(home)
+      .filter((n) => n.startsWith('.claude') && n !== '.claude' && n !== '.claude.json')
+      .map((n) => join(home, n))
+      .filter((d) => existsSync(join(d, '.credentials.json')));
+  } catch {
+    /* no candidates */
+  }
+  for (const dir of dirs) {
+    const env = { ...process.env, CLAUDE_CONFIG_DIR: dir };
+    const r = await authStatus(bin, env);
+    if (r.status.loggedIn) {
+      cachedEnv = { bin, env };
+      return { env, ...r };
+    }
+  }
+  return { env: process.env, ...first };
 }
 
 function textOf(content: Message['content']): string {
@@ -121,17 +182,15 @@ export const claudeCodeProvider: ProviderClient = {
     return cap === 'vision';
   },
 
-  runRound(model, messages, binarySetting, _tools, signal, onChunk) {
+  async runRound(model, messages, binarySetting, _tools, signal, onChunk) {
+    const bin = resolveClaudeBinary(binarySetting);
+    if (!bin) {
+      throw new Error(
+        `Claude Code CLI not found ("${binarySetting}"). Put the full path to "claude" in /settings.`,
+      );
+    }
+    const { env } = await resolveClaudeEnv(bin);
     return new Promise<ProviderRoundResult>((resolve, reject) => {
-      const bin = resolveClaudeBinary(binarySetting);
-      if (!bin) {
-        reject(
-          new Error(
-            `Claude Code CLI not found ("${binarySetting}"). Put the full path to "claude" in /settings.`,
-          ),
-        );
-        return;
-      }
 
       const { system, content } = flatten(messages);
       const args = [
@@ -149,7 +208,7 @@ export const claudeCodeProvider: ProviderClient = {
         '--system-prompt', system || 'You are a concise, helpful assistant.',
       ];
 
-      const child = spawn(bin, args, { cwd: tmpdir(), stdio: ['pipe', 'pipe', 'pipe'] });
+      const child = spawn(bin, args, { cwd: tmpdir(), env, stdio: ['pipe', 'pipe', 'pipe'] });
       let contentText = '';
       let stderr = '';
       let buffer = '';
